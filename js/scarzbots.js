@@ -688,6 +688,10 @@
         }
 
         moveTo(x, y) {
+            const now = Date.now(), gap = Math.max(40, Math.round(bots.length * 1000 / 600));
+            if (this._mvAt && now - this._mvAt < gap / 2) return;
+            if (this._mvAt && now - this._mvAt < gap * 4 && Math.abs(x - this._mvX) < 25 && Math.abs(y - this._mvY) < 25) return;
+            this._mvAt = now; this._mvX = x; this._mvY = y;
             const buf = new ArrayBuffer(13);
             const dv = new DataView(buf);
             dv.setUint8(0, 16);
