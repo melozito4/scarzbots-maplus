@@ -920,106 +920,17 @@
         render();
     }
 
-    function installMouseTracker() {
-        if (window.__scarzBots) return;
-        let lastMouseX = 0, lastMouseY = 0;
-        let worldX = 0, worldY = 0;
-        let worldSrc = 'cam';
-        let cameraFound = false;
-        let camKey = null;
-        let lastScan = 0;
-        function camWorld(cam) {
-            if (cam && typeof cam.x === 'number' && typeof cam.y === 'number' && typeof cam.scale === 'number') {
-                if (cam.scale > 0 && cam.scale < 100 && Math.abs(cam.x) < 1000000) {
-                    const wx = (lastMouseX - cam.x) / cam.scale;
-                    const wy = (lastMouseY - cam.y) / cam.scale;
-                    if (Math.abs(wx) < 50000 && Math.abs(wy) < 50000) return { x: wx, y: wy };
-                }
-            }
-            return null;
-        }
-        function getMouseWorldPosition() {
-            try {
-                if (window.app && window.app.unitManager && window.app.unitManager.activeUnit) {
-                    const unit = window.app.unitManager.activeUnit;
-                    if (unit.cursor && typeof unit.cursor.x === 'number' && typeof unit.cursor.y === 'number') {
-                        return { x: unit.cursor.x, y: unit.cursor.y, src: 'app' };
-                    }
-                }
-                if (window.app && window.app.mouse) {
-                    const mouse = window.app.mouse;
-                    if (typeof mouse.x === 'number' && typeof mouse.y === 'number' && Math.abs(mouse.x) < 50000 && Math.abs(mouse.y) < 50000) {
-                        return { x: mouse.x, y: mouse.y, src: 'app' };
-                    }
-                    if (typeof mouse.worldX === 'number' && typeof mouse.worldY === 'number') {
-                        return { x: mouse.worldX, y: mouse.worldY, src: 'app' };
-                    }
-                }
-                if (window.core && window.core.camera) {
-                    const cam = window.core.camera;
-                    if (typeof cam.x === 'number' && typeof cam.y === 'number' && typeof cam.scale === 'number') {
-                        const wx = (lastMouseX - cam.x) / cam.scale;
-                        const wy = (lastMouseY - cam.y) / cam.scale;
-                        if (Math.abs(wx) < 50000 && Math.abs(wy) < 50000) return { x: wx, y: wy };
-                    }
-                }
-                if (camKey) {
-                    try {
-                        const holder = window[camKey];
-                        const p = holder && holder.camera ? camWorld(holder.camera) : null;
-                        if (p) return p;
-                    } catch (e) {}
-                    camKey = null;
-                }
-                const now = Date.now();
-                if (now - lastScan >= 250) {
-                    lastScan = now;
-                    for (const key in window) {
-                        try {
-                            const obj = window[key];
-                            if (obj && typeof obj === 'object' && obj.camera) {
-                                const p = camWorld(obj.camera);
-                                if (p) { camKey = key; return p; }
-                            }
-                        } catch (e) {}
-                    }
-                }
-                return null;
-            } catch (e) { return null; }
-        }
-        document.addEventListener('mousemove', function(e) { lastMouseX = e.clientX; lastMouseY = e.clientY; }, true);
-        function updatePosition() {
-            try {
-                const pos = getMouseWorldPosition();
-                if (pos) { worldX = pos.x; worldY = pos.y; worldSrc = pos.src || 'cam'; if (!cameraFound) cameraFound = true; }
-            } catch (e) {}
-            requestAnimationFrame(updatePosition);
-        }
-        updatePosition();
-        window.__scarzBots = {
-            getWorldX: function() { return worldX; },
-            getWorldY: function() { return worldY; },
-            isReady: function() { return cameraFound; },
-            getSource: function() { return worldSrc; },
-            setMouse: function(x, y) { lastMouseX = x; lastMouseY = y; }
-        };
-    }
-
+    // Where the bots go: Modern Agar Plus (the vanilla agar.io userscript) says where the played cell
+    // is heading, relative to the map's centre (each bot adds its own map's centre); without it, the
+    // game's own mouse packets read off its socket (that connection's frame).
     function getMousePosition() {
-        const tracker = window.__scarzBots;
-        let fallback = null;
         try {
-            if (tracker && tracker.isReady()) {
-                const x = tracker.getWorldX();
-                const y = tracker.getWorldY();
-                if (isFinite(x) && isFinite(y) && Math.abs(x) < 50000 && Math.abs(y) < 50000) {
-                    if (tracker.getSource() === 'app') return { x, y, absolute: false };
-                    fallback = { x, y, absolute: false };
-                }
-            }
+            const mp = window.__maplusBots;
+            const m = mp && mp.mouse();
+            if (m && isFinite(m.x) && isFinite(m.y)) return { x: m.x, y: m.y, absolute: false };
         } catch (e) {}
         if (clientTarget.at) return { x: clientTarget.x, y: clientTarget.y, absolute: true };
-        return fallback;
+        return null;
     }
 
     function updateMouseWorld() {
@@ -1398,7 +1309,7 @@
     }
 
     function hookWebSocket() {
-        const blocked = ["delt.io", "ixagar", "glitch", "socket.io", "firebase", "agartool.io", "herokuapp", "localhost"];
+        const blocked = ["ixagar", "glitch", "socket.io", "firebase", "agartool.io", "herokuapp", "localhost"];
         const isBlocked = (url) => blocked.some((d) => url.includes(d));
         const proto = WebSocket.prototype;
         const original = proto.send;
@@ -1528,7 +1439,6 @@
     if (/agar\.io/.test(location.hostname)) {
         loadKeybinds();
         hookWebSocket();
-        installMouseTracker();
         setInterval(updateMouseWorld, 33);
         setInterval(render, 250);
         setInterval(ensureUI, 1000);
