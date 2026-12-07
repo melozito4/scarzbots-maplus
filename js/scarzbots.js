@@ -637,7 +637,7 @@
             }
 
             if (this.followMouse) {
-                if ((bot.size * bot.size) / 100 >= 132) {
+                if (true) {
                     this.fleeing = false;
                     const absolute = this.config.cordsAbsolute;
                     this.moveTo(cords.x + (absolute ? 0 : this.offsetX), cords.y + (absolute ? 0 : this.offsetY));
@@ -818,7 +818,7 @@
         agarServer: null,
         clientVersion: (() => {
             const v = parseInt(storage.get("gx-client-version"));
-            return v > 1000 ? v : 31116;
+            return v > 1000 ? v : 31129;
         })(),
         protocolVersion: (() => {
             const v = parseInt(storage.get("gx-protocol-version"));
@@ -1355,7 +1355,7 @@
                 let dv = null;
                 if (data instanceof ArrayBuffer) dv = new DataView(data);
                 else if (ArrayBuffer.isView(data)) dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
-                if (!dv || dv.byteLength !== 5) return;
+                if (!dv || (dv.byteLength !== 5 && dv.byteLength !== 9)) return;
                 const op = dv.getUint8(0);
                 const val = dv.getUint32(1, true);
                 if (op === 254 && val > 0 && val < 1000) {
