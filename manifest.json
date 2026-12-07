@@ -1,0 +1,39 @@
+{
+    "manifest_version": 3,
+    "name": "ScarzBots",
+    "version": "2.1.0",
+    "description": "ScarzBots v5 with the original Delta v9.1 loader (by neo) for agar.io",
+    "minimum_chrome_version": "111",
+    "host_permissions": [
+        "https://deltav4.gitlab.io/*",
+        "https://pastebin.com/*"
+    ],
+    "content_scripts": [
+        {
+            "matches": [
+                "*://*.agar.io/*"
+            ],
+            "js": [
+                "content.js"
+            ],
+            "run_at": "document_start"
+        },
+        {
+            "matches": [
+                "*://*.agar.io/*"
+            ],
+            "js": [
+                "js/inject-delta.js",
+                "js/scarzbots.js"
+            ],
+            "run_at": "document_start",
+            "world": "MAIN"
+        }
+    ],
+    "background": {
+        "service_worker": "js/back.js"
+    },
+    "icons": {
+        "128": "icons/icon128.png"
+    }
+}
